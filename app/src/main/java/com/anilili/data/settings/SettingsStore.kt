@@ -264,6 +264,18 @@ enum class PreferredAudioLanguage(
     companion object {
         fun fromStored(value: String?): PreferredAudioLanguage =
             entries.firstOrNull { it.storedValue == value } ?: AUTOMATIC
+
+        /**
+         * Brazilian Portuguese is the sensible first choice on a Brazilian Portuguese device.
+         * This only ranks tracks that actually declare Portuguese; it cannot turn a generic
+         * provider-level "Dub" label into proof of a PT-BR audio track.
+         */
+        fun defaultForLocale(languageTag: String): PreferredAudioLanguage {
+            val locale = Locale.forLanguageTag(languageTag.replace('_', '-'))
+            return if (locale.language.equals("pt", ignoreCase = true) &&
+                locale.country.equals("BR", ignoreCase = true)
+            ) PORTUGUESE else AUTOMATIC
+        }
     }
 }
 
@@ -1077,7 +1089,9 @@ object SettingsStore {
     private val _defaultQuality = MutableStateFlow(deviceDefaultQuality())
     val defaultQuality = _defaultQuality.asStateFlow()
 
-    private val _preferredAudioLanguage = MutableStateFlow(PreferredAudioLanguage.AUTOMATIC)
+    private val _preferredAudioLanguage = MutableStateFlow(
+        PreferredAudioLanguage.defaultForLocale(Locale.getDefault().toLanguageTag()),
+    )
     val preferredAudioLanguage = _preferredAudioLanguage.asStateFlow()
 
     private val _preferredSubtitleLanguage = MutableStateFlow(PreferredSubtitleLanguage.AUTOMATIC)
@@ -2092,7 +2106,9 @@ object SettingsStore {
         _scheduleCalendarView.value = prefs[SCHEDULE_CALENDAR_VIEW] ?: false
         _defaultQuality.value = prefs[DEFAULT_QUALITY]?.let(DefaultQuality::fromStored)
             ?: deviceDefaultQuality()
-        _preferredAudioLanguage.value = PreferredAudioLanguage.fromStored(prefs[PREFERRED_AUDIO_LANGUAGE])
+        _preferredAudioLanguage.value = prefs[PREFERRED_AUDIO_LANGUAGE]?.let {
+            PreferredAudioLanguage.fromStored(it)
+        } ?: PreferredAudioLanguage.defaultForLocale(Locale.getDefault().toLanguageTag())
         _preferredSubtitleLanguage.value =
             PreferredSubtitleLanguage.fromStored(prefs[PREFERRED_SUBTITLE_LANGUAGE])
         _subtitleSearchLanguages.value = prefs[SUBTITLE_SEARCH_LANGUAGES].orEmpty()
