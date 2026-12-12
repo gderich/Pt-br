@@ -21,6 +21,16 @@ class PreferredAudioLanguageTest {
     }
 
     @Test
+    fun brazilianPortugueseDeviceDefaultsToPortugueseAudioOnlyWhenNoChoiceWasSaved() {
+        assertEquals(PreferredAudioLanguage.PORTUGUESE, PreferredAudioLanguage.defaultForLocale("pt-BR"))
+        assertEquals(PreferredAudioLanguage.PORTUGUESE, PreferredAudioLanguage.defaultForLocale("pt_BR"))
+        assertEquals(PreferredAudioLanguage.AUTOMATIC, PreferredAudioLanguage.defaultForLocale("pt-PT"))
+        assertEquals(PreferredAudioLanguage.AUTOMATIC, PreferredAudioLanguage.defaultForLocale("en-US"))
+        // An explicitly saved Automatic choice remains Automatic; this helper is only for absence.
+        assertEquals(PreferredAudioLanguage.AUTOMATIC, PreferredAudioLanguage.fromStored(""))
+    }
+
+    @Test
     fun aValueFromANewerBuildFallsBackRatherThanCrashing() {
         assertEquals(PreferredAudioLanguage.AUTOMATIC, PreferredAudioLanguage.fromStored("klingon"))
     }
